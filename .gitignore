@@ -1,0 +1,9 @@
+# Aus der Kaufversion erzeugte Daten / Disassembly - nicht ins Repo
+*.agb
+*.AGA
+CF_ENG.DAT
+fodderc.bin
+FODDERC*
+*.whdl_*
+*.Slave
+__pycache__/

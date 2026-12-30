@@ -1,0 +1,266 @@
+;================================================================================
+; Cannon Fodder AGA - install script
+;
+; Needs an existing WHDLoad installation of Cannon Fodder (English version
+; en1, the install by Wepl). It is checked (FodderAGA CHECK, same CRC as the
+; slave) and copied to a new drawer "CannonFodderAGA"; the graphics of the
+; PC-DOS version (CF_ENG.DAT of the PC-CD or GOG release) are converted with
+; FodderAGA into its "data" drawer and CannonFodderAGA.Slave is added. The
+; original installation is not changed. No game data is part of this package.
+; Based on the WHDLoad install template.
+;================================================================================
+
+(set #readme-file "ReadMe")		;name of readme file
+(set #prefix "CannonFodderAGA")		;new drawer, slave basename, icon
+(set #orgicon "CannonFodder")		;icon of the original install
+(set #tool "FodderAGA")			;the converter, in this drawer
+(set #check-file "hills.lbm")		;must exist in <install>/data
+
+;----------------------------
+; checks if given program is installed, if not abort install
+; #program - to check
+
+(procedure P_ChkRun
+  (set #package "WHDLoad (http://www.whdload.de)")
+  (P_ChkRun_Package)
+)
+(procedure P_ChkRun_Package
+  (if (= 0 (run ("cd SYS:\nWhich %s >NIL:" #program)))
+    ("")
+    (abort
+      (cat
+	"You must install \"" #program "\" first!\n"
+	"It must be accessible via the path.\n"
+	"You can find it in the package " #package "."
+      )
+    )
+  )
+)
+
+;****************************
+
+(if (< @installer-version (+ (* 44 65536) 10))
+  (
+    (message
+      (cat
+        "Warning: your installer is outdated.\n"
+        "Some features of this installation won't be available, "
+        "such as drawer opening. "
+        "You have version " (/ @installer-version 65536) "."
+        (BITAND @installer-version 65535) ", recommended is version 47.19. "
+        "The 'installer' 47.19 comes with OS 3.2. "
+        "Also supported is the 'installer' 44.10 which comes with OS 3.5 and is also contained in the NDK 3.9."
+      )
+    )
+    (set #newstuff 0)
+  )
+  (set #newstuff 1)
+)
+
+(if (exists #readme-file)
+  (if (= 0 (run ("SYS:Utilities/Multiview %s" #readme-file)))
+    ("")
+    (run ("SYS:Utilities/More %s" #readme-file))
+  )
+)
+
+(set #program "WHDLoad")
+(P_ChkRun)
+
+(if (getenv "WHDLInstPath")
+  (set @default-dest (getenv "WHDLInstPath"))
+)
+
+;---------------------------- the existing Cannon Fodder installation
+
+(set #src
+  (askdir
+    (prompt
+      (cat
+	"Where is your WHDLoad installation of Cannon Fodder?\n"
+	"Select the drawer that contains the drawer \"data\"."
+      )
+    )
+    (help
+      (cat
+	"Install Cannon Fodder (English version) with its WHDLoad install "
+	"first, then select its drawer here. It is copied to a new drawer "
+	"\"" #prefix "\", the original installation is not changed.\n\n"
+	@askdir-help
+      )
+    )
+    (default @default-dest)
+  )
+)
+(set #srcdata (tackon #src "data"))
+(if (not (exists (tackon #srcdata #check-file)))
+  (abort
+    (cat
+      "\"" #src "\" does not look like a WHDLoad installation of "
+      "Cannon Fodder: \"data/" #check-file "\" is missing."
+    )
+  )
+)
+
+;---------------------------- version check (as the slave: CRC of data/fodderc)
+
+(set #rc (run ("\"%s\" CHECK \"%s\" >NIL:" #tool #srcdata)))
+(if (<> #rc 0)
+  (abort
+    (if (= #rc 5)
+      (cat
+	"This is not the English version \"en1\" of Cannon Fodder.\n\n"
+	"Cannon Fodder AGA only supports en1 (the other language "
+	"versions and en2 are not supported)."
+      )
+      (cat
+	"The version of Cannon Fodder in \"" #src "\" is unknown "
+	"(data/fodderc missing or not the original).\n\n"
+	"Cannon Fodder AGA needs the English version \"en1\" installed "
+	"with the WHDLoad install."
+      )
+    )
+  )
+)
+
+;---------------------------- CF_ENG.DAT of the PC version
+
+(set #pcfile
+  (askfile
+    (prompt
+      (cat
+	"Where is CF_ENG.DAT of the PC version of Cannon Fodder?\n"
+	"(PC-CD or GOG release)"
+      )
+    )
+    (help
+      (cat
+	"The new graphics are converted from the PC-DOS version. Copy "
+	"CF_ENG.DAT from the PC CD or the GOG release to the Amiga (e.g. "
+	"RAM:) and select it here. It is only read.\n\n" @askfile-help
+      )
+    )
+    (default "")
+  )
+)
+(if (not (= (exists #pcfile) 1))
+  (abort ("\"%s\" is not a file." #pcfile))
+)
+
+;---------------------------- the new drawer
+
+(set #dest
+  (askdir
+    (prompt
+      (cat
+	"Where should \"Cannon Fodder AGA\" be installed?\n"
+	"A drawer \"" #prefix "\" will be automatically created."
+      )
+    )
+    (help @askdir-help)
+    (default (pathonly #src))
+  )
+)
+(set #dest (tackon #dest #prefix))
+(if (exists #dest)
+  (
+    (set #choice
+      (askbool
+        (prompt
+          (cat
+            "\nDirectory \"" #dest "\" already exists.\n"
+            "Should it be deleted?"
+          )
+        )
+        (default 1)
+        (choices "Delete" "Abort")
+        (help @askbool-help)
+      )
+    )
+    (if (= #choice 1)
+      (run ("Delete \"%s\" \"%s.info\" All Quiet Force" #dest #dest))
+      (abort "Installation aborted, nothing was changed.")
+    )
+  )
+)
+(makedir #dest
+  (help @makedir-help)
+  (infos)
+)
+
+;---------------------------- copy the installation (without WHDLoad dumps)
+
+(copyfiles
+  (prompt ("Copying \"%s\" to \"%s\"" #src #dest))
+  (help @copyfiles-help)
+  (source #src)
+  (dest #dest)
+  (pattern "~(.whdl#?)")
+)
+(set #data (tackon #dest "data"))
+
+;---------------------------- convert
+
+(working
+  (cat
+    "Converting the graphics of the PC version into\n\"" #data "\"\n\n"
+    "This takes a while (about a minute on a 68030)."
+  )
+)
+(set #rc (run ("\"%s\" \"%s\" \"%s\" \"%s\" >CON:0/20/640/200/FodderAGA/AUTO/CLOSE"
+  #tool #pcfile #data #data)))
+(if (<> #rc 0)
+  (abort
+    (cat
+      "FodderAGA failed (return code " #rc ").\n"
+      "Is CF_ENG.DAT the English PC version, and is there enough free "
+      "memory (about 2 MB) and space in \"" #data "\" (about 1.7 MB)?"
+    )
+  )
+)
+
+;---------------------------- slave, icon, readme
+
+(copyfiles
+  (help @copyfiles-help)
+  (source ("%s.Slave" #prefix))
+  (dest #dest)
+)
+;the package's own icon (OS3.5 colour icon) for the AGA version: WHDLoad as
+;default tool, the original icon of the copy is removed
+(copyfiles
+  (help @copyfiles-help)
+  (source ("%s.info" #prefix))
+  (dest #dest)
+)
+(tooltype
+  (dest (tackon #dest #prefix))
+  (setdefaulttool "WHDLoad")
+  (settooltype "Slave" ("%s.Slave" #prefix))
+  (settooltype "PRELOAD" "")
+  (setstack 10240)
+  (noposition)
+)
+(if (exists (tackon #dest ("%s.info" #orgicon)))
+  (delete (tackon #dest ("%s.info" #orgicon)))
+)
+(if (exists #readme-file)
+  (copyfiles
+    (help @copyfiles-help)
+    (source #readme-file)
+    (newname "ReadMe.AGA")
+    (dest #dest)
+  )
+)
+
+(if (= #newstuff 1)
+  (openwbobject #dest)
+)
+(set @default-dest (pathonly #dest))
+(exit
+  (cat
+    "Cannon Fodder AGA is installed in\n\"" #dest "\".\n\n"
+    "Start it with the icon \"" #prefix "\". It needs an AGA Amiga "
+    "with a 68020 or better and fast memory (68030 recommended)."
+  )
+)

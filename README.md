@@ -2,6 +2,8 @@
 
 Download: [CannonFodderAGA.lha](CannonFodderAGA.lha)
 
+Source: slave `cannonfodder_aga.asm`, converters in `tools/`, installer in `install/`. Technical notes (German): [AGA-NOTES.md](AGA-NOTES.md)
+
 ```
 Cannon Fodder AGA
 =================
