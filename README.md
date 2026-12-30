@@ -4,6 +4,8 @@ Download: [CannonFodderAGA.lha](CannonFodderAGA.lha)
 
 Source: slave `cannonfodder_aga.asm`, converters in `tools/`, installer in `install/`. Technical notes (German): [AGA-NOTES.md](AGA-NOTES.md)
 
+Based on the original WHDLoad slave by Wepl, used with his permission.
+
 ```
 Cannon Fodder AGA
 =================
