@@ -237,7 +237,7 @@ _expmem		dc.l	EXELEN+PICLEN		;ws_ExpMem
 _name		dc.b	"Cannon Fodder",0
 _copy		dc.b	"1993 Sensible Software",0
 _info		dc.b	"Original slave by Wepl",10
-		dc.b	"Version 1.0 "
+		dc.b	"Version 1.1 "
 	IFD BARFLY
 		INCBIN	"T:date"
 	ENDC
@@ -2125,9 +2125,9 @@ _pastew		move.w	($7800,a4),($7878,a5)
 ; list with these additions is built (two buffers), the prologue jumps to it.
 
 ; .agc loaded? ILBM hook: <terrain>play.lbm -> <terrain>play.agc
+; (the game loads the list only if the terrain changed ($278ba): _cutok must
+; survive the other ILBM loads of a mission, the sheet is used again then)
 _playload	movem.l	d0-d2/a0-a3,-(a7)
-		lea	(_cutok,pc),a0
-		sf	(a0)
 		lea	(_agbname,pc),a1
 		lea	(9,a4),a0
 		move.b	(a0)+,(a1)+		;terrain: 3 letters
@@ -2142,7 +2142,9 @@ _playload	movem.l	d0-d2/a0-a3,-(a7)
 		beq.b	.cmp
 		bra	.end
 .ok0		tst.b	d0
-		bne.b	.end
+		bne	.end
+		lea	(_cutok,pc),a0		;a new sheet
+		sf	(a0)
 		lea	(_playagc,pc),a2	;"play.agc"
 .cp		move.b	(a2)+,(a1)+
 		bne.b	.cp

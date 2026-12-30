@@ -83,5 +83,7 @@ Credits
 History
 -------
 
+  1.1  fixed: helicopter cut scene with black parts if the next mission has
+       the same terrain (e.g. after mission 1); only the slave changed
   1.0  first release
 ```
